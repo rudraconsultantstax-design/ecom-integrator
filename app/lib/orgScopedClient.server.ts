@@ -1,4 +1,4 @@
-import { supabase } from "../supabase.server";
+import { getSupabase } from "../supabase.server";
 
 /**
  * Multi-tenant access helper.
@@ -62,7 +62,7 @@ export function orgScoped(orgId: OrgId) {
 
     /** SELECT scoped to this org. */
     select(table: OrgScopedTable, columns = "*") {
-      return supabase.from(table).select(columns).eq("org_id", orgId);
+      return getSupabase().from(table).select(columns).eq("org_id", orgId);
     },
 
     /** INSERT with `org_id` stamped onto every row; returns the inserted rows. */
@@ -70,7 +70,7 @@ export function orgScoped(orgId: OrgId) {
       const stamped = Array.isArray(rows)
         ? rows.map((row) => ({ ...row, org_id: orgId }))
         : { ...rows, org_id: orgId };
-      return supabase.from(table).insert(stamped).select();
+      return getSupabase().from(table).insert(stamped).select();
     },
 
     /**
@@ -82,12 +82,12 @@ export function orgScoped(orgId: OrgId) {
       // another tenant.
       const safeValues = { ...values };
       delete safeValues.org_id;
-      return supabase.from(table).update(safeValues).eq("org_id", orgId);
+      return getSupabase().from(table).update(safeValues).eq("org_id", orgId);
     },
 
     /** DELETE scoped to this org. */
     delete(table: OrgScopedTable) {
-      return supabase.from(table).delete().eq("org_id", orgId);
+      return getSupabase().from(table).delete().eq("org_id", orgId);
     },
   };
 }

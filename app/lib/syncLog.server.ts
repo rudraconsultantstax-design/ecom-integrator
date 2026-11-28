@@ -1,4 +1,4 @@
-import { supabase } from "../supabase.server";
+import { getSupabase } from "../supabase.server";
 import type { OrgId } from "./orgScopedClient.server";
 
 /**
@@ -47,7 +47,7 @@ export interface SyncLogEntry {
 
 export async function logSyncEvent(entry: SyncLogEntry): Promise<void> {
   try {
-    const { error } = await supabase.from("sync_logs").insert({
+    const { error } = await getSupabase().from("sync_logs").insert({
       org_id: entry.orgId ?? null,
       channel_id: entry.channelId ?? null,
       source: entry.source,

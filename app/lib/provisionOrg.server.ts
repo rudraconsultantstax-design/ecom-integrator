@@ -1,4 +1,4 @@
-import { supabase } from "../supabase.server";
+import { getSupabase } from "../supabase.server";
 import type { OrgId } from "./orgScopedClient.server";
 
 /**
@@ -27,7 +27,7 @@ export async function provisionOrg(shopDomain: string): Promise<OrgId> {
   // Insert the org if it's new; do nothing if it already exists. `name` is
   // seeded to the shop domain as a sensible default the merchant can rename
   // later — `ignoreDuplicates` ensures we never clobber an existing name.
-  const { error: upsertError } = await supabase
+  const { error: upsertError } = await getSupabase()
     .from("orgs")
     .upsert(
       { shop_domain: shopDomain, name: shopDomain },
@@ -42,7 +42,7 @@ export async function provisionOrg(shopDomain: string): Promise<OrgId> {
 
   // Read back the id (the row is guaranteed to exist now, whether just inserted
   // or pre-existing).
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("orgs")
     .select("id")
     .eq("shop_domain", shopDomain)
@@ -74,15 +74,16 @@ export async function findOrgIdByShopDomain(
     return null;
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("orgs")
     .select("id")
     .eq("shop_domain", shopDomain)
     .maybeSingle();
 
-  if (error || !data) {
-    return null;
+  if (error) {
+    throw new Error("Could not look up the shop organization.", { cause: error });
   }
+  if (!data) return null;
 
   return data.id as OrgId;
 }
