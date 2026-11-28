@@ -17,7 +17,7 @@ import { logSyncEvent } from "../lib/syncLog.server";
  * Deletion is ordered child → parent so it satisfies the foreign keys that do
  * NOT cascade (`returns`, `stock_levels`). Each delete is independent and
  * best-effort: a failure on one table is logged but does not abort the rest,
- * and the handler always returns 200 so Shopify marks the webhook delivered.
+ * and partial failures return a temporary error so the sender can retry.
  *
  * The `orgs` row itself is intentionally left in place: it carries no merchant
  * PII (just the shop domain + tenant id) and removing the org-scoped rows above
@@ -93,5 +93,5 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     },
   });
 
-  return new Response();
+  return new Response(null, { status: failures.length ? 503 : 200 });
 };

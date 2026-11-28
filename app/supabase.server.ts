@@ -13,26 +13,24 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * that helper for per-tenant tables instead of querying `supabase` directly.
  */
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+let client: SupabaseClient | undefined;
 
-if (!supabaseUrl || !supabaseServiceRoleKey) {
-  throw new Error(
-    "Missing Supabase configuration: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must both be set. See .env.example.",
-  );
+export function hasBackendConfiguration(): boolean {
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-export const supabase: SupabaseClient = createClient(
-  supabaseUrl,
-  supabaseServiceRoleKey,
-  {
-    auth: {
-      // This is a server process acting with the service role; no user session
-      // to persist or refresh.
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  },
-);
+export function getSupabase(): SupabaseClient {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    throw new Response("The store connection is temporarily unavailable.", {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
 
-export default supabase;
+  client ??= createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return client;
+}
